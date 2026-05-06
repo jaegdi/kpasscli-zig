@@ -1,0 +1,24 @@
+# Zig build artifacts
+zig-cache/
+zig-out/
+.zig-cache/
+
+# Editor/IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+
+# Test artifacts
+test_c
+test_cwd
+test_fs
+test_fs2
+test_io
+test_io2
+test_io3
+test_io4
