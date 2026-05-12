@@ -196,7 +196,9 @@ const XmlParser = struct {
     }
 
     fn skipHistorySection(self: *XmlParser) !void {
-        // Skip to end of History section
+        // Skip History section but consume protected values from inner stream
+        // The inner random stream must process all protected values in document order,
+        // even if we don't use them, to keep the stream position synchronized.
         while (self.pos < self.data.len) {
             if (self.startsWith("</History>")) {
                 self.pos += 10;
@@ -204,8 +206,40 @@ const XmlParser = struct {
             } else if (self.startsWith("<History/>")) {
                 self.pos += 10;
                 return;
+            } else if (self.startsWith("<Value")) {
+                // Check for Protected attribute
+                const tag_start = self.pos;
+                const tag_end = self.skipToChar('>') orelse self.data.len;
+                const tag = self.data[tag_start..tag_end];
+                const is_protected = std.mem.indexOf(u8, tag, "Protected=\"True\"") != null;
+
+                // Check for self-closing tag
+                if (tag_end > 0 and self.data[tag_end - 1] == '/') {
+                    self.pos = tag_end + 1;
+                } else {
+                    self.pos = tag_end + 1;
+                    // Read value content
+                    const raw_value = self.readUntilTag("/Value") catch null;
+                    if (raw_value) |rv| {
+                        defer self.allocator.free(rv);
+                        if (is_protected and rv.len > 0) {
+                            // Decode and decrypt to consume keystream bytes
+                            const decoded = decodeBase64(self.allocator, rv) catch continue;
+                            defer self.allocator.free(decoded);
+
+                            if (self.chacha_stream) |stream| {
+                                const decrypted = stream.decrypt(self.allocator, decoded) catch continue;
+                                self.allocator.free(decrypted);
+                            } else if (self.inner_stream) |stream| {
+                                const decrypted = stream.decrypt(self.allocator, decoded) catch continue;
+                                self.allocator.free(decrypted);
+                            }
+                        }
+                    }
+                }
+            } else {
+                self.pos += 1;
             }
-            self.pos += 1;
         }
     }
 

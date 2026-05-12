@@ -20,6 +20,10 @@ while [[ $# -gt 0 ]]; do
             RELEASE="-Doptimize=ReleaseSafe"
             shift
             ;;
+        --fast)
+            RELEASE="-Doptimize=ReleaseFast"
+            shift
+            ;;
         --target)
             TARGET="-Dtarget=$2"
             shift 2
@@ -65,7 +69,8 @@ while [[ $# -gt 0 ]]; do
             echo "Usage: $0 [OPTIONS]"
             echo ""
             echo "Options:"
-            echo "  --release       Build with release optimizations"
+            echo "  --release       Build with release optimizations (safe)"
+            echo "  --fast          Build for maximum speed (no safety checks)"
             echo "  --target <T>    Cross-compile for target (e.g., x86_64-linux-gnu)"
             echo "  --all           Build for all supported platforms"
             echo "  --help          Show this help"

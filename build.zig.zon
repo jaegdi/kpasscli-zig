@@ -2,7 +2,7 @@
     .name = .kpasscli,
     .version = "1.0.0",
     .fingerprint = 0xb72c721335e47bdd,
-    .minimum_zig_version = "0.13.0",
+    .minimum_zig_version = "0.16.0",
     .paths = .{
         "build.zig",
         "build.zig.zon",

@@ -157,15 +157,29 @@ fn runApp(allocator: std.mem.Allocator, io: std.Io, flags: cli.Flags) !void {
         return error.EntryNotFound;
     }
 
-    if (results.items.len > 1) {
-        std.debug.print("Multiple entries found:\n", .{});
+    // If multiple entries found, check for exact path match
+    var selected_result: ?search.SearchResult = null;
+    if (results.items.len == 1) {
+        selected_result = results.items[0];
+    } else {
+        // Try to find exact path match
         for (results.items) |r| {
-            std.debug.print("  {s}\n", .{r.path});
+            if (std.mem.eql(u8, r.path, item)) {
+                selected_result = r;
+                break;
+            }
         }
-        return error.MultipleEntriesFound;
+
+        if (selected_result == null) {
+            std.debug.print("Multiple entries found:\n", .{});
+            for (results.items) |r| {
+                std.debug.print("  {s}\n", .{r.path});
+            }
+            return error.MultipleEntriesFound;
+        }
     }
 
-    const result = results.items[0];
+    const result = selected_result.?;
 
     if (flags.verify) {
         std.debug.print("Found: {s}\n", .{result.path});
